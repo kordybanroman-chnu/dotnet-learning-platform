@@ -16,4 +16,4 @@ spec:
     targetPort: 8443
   - name: public
     port: 5000
-    targetPort: 8000
+    targetPort: 8080
