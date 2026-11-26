@@ -8,3 +8,6 @@ publish/
 .playwright-mcp/
 
 infra/keycloak/Pulumi.dev.yaml
+Platform.AppHost/manifest.json
+Platform.AppHost/aspirate-state.json
+Platform.AppHost/aspirate-secrets.json

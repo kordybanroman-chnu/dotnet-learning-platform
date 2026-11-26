@@ -1,0 +1,35 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: mongo-init
+  labels:
+    app: mongo-init
+spec:
+  backoffLimit: 10
+  ttlSecondsAfterFinished: 120
+  template:
+    metadata:
+      labels:
+        app: mongo-init
+    spec:
+      restartPolicy: OnFailure
+      containers:
+        - name: mongo-init
+          image: mongo:8.0
+          imagePullPolicy: IfNotPresent
+          command:
+            - /bin/bash
+          args:
+            - -c
+            - |
+              HOST_PORT="${MONGO_ENDPOINT##*:}"
+              URI="$ConnectionStrings__mongo&directConnection=true"
+              until mongosh "$URI" --quiet --eval 'db.runCommand({ ping: 1 }).ok' >/dev/null 2>&1; do sleep 1; done
+              mongosh "$URI" --quiet --eval "try { rs.status() } catch (e) { rs.initiate({ _id: 'rs0', members: [{ _id: 0, host: 'mongo:$HOST_PORT' }] }) }"
+              until mongosh "$URI" --quiet --eval 'db.hello().isWritablePrimary' | grep -q true; do sleep 1; done
+          envFrom:
+            - configMapRef:
+                name: mongo-init-env
+            - secretRef:
+                name: mongo-init-secrets
+      terminationGracePeriodSeconds: 180
