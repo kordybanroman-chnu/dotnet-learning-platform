@@ -25,7 +25,7 @@ kubectl get pods,services
 - `Platform.AppHost/aspirate-output/`: маніфести для `sql`, `mongo`, `mongo-init`, `redis`, `messaging`, `keycloak`, `auth-api`, `identityserver`, `enrollments-api`, `catalog-api`, `reviews-api`, `payments-api`, `aggregator`, `gateway`.
 - `Platform.AppHost/aspirate-output/*/deployment.yaml` або `statefulset.yaml`: робочі навантаження.
 - `Platform.AppHost/aspirate-output/*/service.yaml`: ClusterIP-сервіси.
-- `Platform.AppHost/aspirate-output/*/kustomization.yaml`: `configMapGenerator` з відкритими налаштуваннями.
+- `Platform.AppHost/aspirate-output/*/configmap.yaml`: явні ConfigMaps з відкритими налаштуваннями.
 - `Platform.AppHost/aspirate-output/*/deployment.yaml` і `statefulset.yaml`: `secretRef` на Secrets.
 - `Platform.AppHost/aspirate-output/mongo-init/job.yaml`: одноразова ініціалізація replica set `rs0`.
 - `Platform.AppHost/aspirate-output/README.md`: список потрібних Secrets, образів і правок для Kubernetes.
@@ -38,7 +38,7 @@ grep -RniE 'Pass@word1|platform-development-jwt-secret-key|Passw0rd1|admin123|eB
 kubectl apply -k Platform.AppHost/aspirate-output
 ```
 
-Очікування: пошук секретів нічого не знаходить, apply створює ConfigMaps, Services, Deployments і StatefulSets. Secrets створюються окремо командами `kubectl create secret` з `Platform.AppHost/aspirate-output/README.md`.
+Очікування: пошук секретів нічого не знаходить, apply створює ConfigMaps, Services, Deployments і StatefulSets. Secrets створюються окремо командами `kubectl create secret` з `Platform.AppHost/aspirate-output/README.md`. Для повного прогону створюються `CatalogDb` з `db/p2` і `EnrollmentsDb` з `db/p1`; `IdentityDb` та `IdentityServerDb` мігрують самі під час старту Auth API та IdentityServer.
 
 Правки після генерації: секрети винесені з ConfigMap, `mongo-init` став Job, Mongo отримав коректний block scalar і адресу `mongo:27017`, Keycloak запускається з `--http-enabled=true`, `IdentityServer__Authority` вказує на `identityserver:5005`. Ці правки описані в `Platform.AppHost/aspirate-output/README.md`.
 
@@ -119,7 +119,7 @@ kubectl rollout restart deploy/gateway
 kubectl exec deploy/gateway -- printenv DEMO_REVISION
 ```
 
-Очікування: ключі ConfigMap передаються як змінні оточення. Новий ключ стає видимим у контейнері лише після `rollout restart`. Secret декодується з Base64; паролі й JWT-ключ не лежать у репозиторії.
+Очікування: ключі ConfigMap передаються як змінні оточення. Новий ключ стає видимим у контейнері лише після `rollout restart`. Secret декодується з Base64. У Kubernetes-маніфестах і `aspirate-output` паролі та JWT-ключ не зберігаються; вони передаються через Secrets. Dev-значення в `appsettings.json` і fallback у коді залишилися з попередніх лаб і не є частиною Kubernetes-маніфестів.
 
 ## 6. Health endpoints у всіх середовищах (0.3 б.)
 

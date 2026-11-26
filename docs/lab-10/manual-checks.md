@@ -128,28 +128,15 @@ kubectl apply -k Platform.AppHost/aspirate-output
 kubectl get pods
 ```
 
-Усі поди платформи після старту:
-
-Job `mongo-init` може бути `Completed` до видалення за TTL 120 с; це одноразова ініціалізація replica set, а не постійний сервіс.
+Після aspirate apply gateway і catalog мають по 1 репліці, як у згенерованих маніфестах:
 
 ```text
-NAME                               READY   STATUS    RESTARTS   AGE
-aggregator-568c54645d-5wfct        1/1     Running   0          9m19s
-auth-api-77d64d8cbd-q7nmm          1/1     Running   0          9m19s
-catalog-api-5bc65dcd5-qjc94        1/1     Running   0          39s
-catalog-api-5bc65dcd5-vx8vw        1/1     Running   0          41s
-enrollments-api-674579b44f-hp7vn   1/1     Running   0          9m19s
-gateway-74df56bddb-8j9m4           1/1     Running   0          41s
-gateway-74df56bddb-xk82n           1/1     Running   0          40s
-identityserver-77c7f5c786-swfk5    1/1     Running   0          9m19s
-keycloak-0                         1/1     Running   0          18m
-messaging-0                        1/1     Running   0          22m
-mongo-0                            1/1     Running   0          19m
-payments-api-79c747897-f7wmw       1/1     Running   0          9m19s
-redis-0                            1/1     Running   0          22m
-reviews-api-558d5bf797-jhmqf       1/1     Running   0          9m19s
-sql-0                              1/1     Running   0          4m28s
+NAME                          READY   STATUS
+catalog-api-674c4cb5f7-b85qc  1/1     Running
+gateway-6b87574746-pwr8x      1/1     Running
 ```
+
+Job `mongo-init` може бути `Completed` до видалення за TTL 120 с; це одноразова ініціалізація replica set, а не постійний сервіс. Повний фінальний стан після ручного розгортання з 2 репліками наведений у розділі 7.
 
 Каталог бази створюється окремо, бо в Production міграції Catalog вимкнені:
 
@@ -168,10 +155,31 @@ kubectl exec -i sql-0 -- /opt/mssql-tools18/bin/sqlcmd \
   -S localhost -U sa -P "$SA_PASSWORD" -C -d CatalogDb < db/p2/seed.sql
 ```
 
-Перевірка кількості курсів:
+`EnrollmentsDb` створюється з SQL-скриптів, бо Enrollments працює через Dapper і не має EF-міграцій:
+
+```bash
+kubectl exec -i sql-0 -- /opt/mssql-tools18/bin/sqlcmd \
+  -S localhost -U sa -P "$SA_PASSWORD" -C \
+  -Q "IF DB_ID('EnrollmentsDb') IS NULL CREATE DATABASE EnrollmentsDb"
+
+kubectl exec -i sql-0 -- /opt/mssql-tools18/bin/sqlcmd \
+  -S localhost -U sa -P "$SA_PASSWORD" -C -d EnrollmentsDb < db/p1/schema.sql
+
+kubectl exec -i sql-0 -- /opt/mssql-tools18/bin/sqlcmd \
+  -S localhost -U sa -P "$SA_PASSWORD" -C -d EnrollmentsDb < db/p1/procedures.sql
+
+kubectl exec -i sql-0 -- /opt/mssql-tools18/bin/sqlcmd \
+  -S localhost -U sa -P "$SA_PASSWORD" -C -d EnrollmentsDb < db/p1/seed.sql
+```
+
+Перевірка кількості курсів і студентів:
 
 ```text
 Courses
+-----------
+          3
+
+Students
 -----------
           3
 ```
@@ -204,17 +212,29 @@ curl -i http://localhost:8080/api/courses -H "Authorization: Bearer $TOKEN"
 
 ## 7. Ручне розгортання
 
-Створюються Secrets для ручних маніфестів:
+Значення для ручних Secrets беруться з уже створених Secret-ів aspirate:
+
+```bash
+CATALOG_DB=$(kubectl get secret catalog-api-secrets -o jsonpath='{.data.ConnectionStrings__CatalogDb}' | base64 -d)
+REDIS_CONNECTION=$(kubectl get secret catalog-api-secrets -o jsonpath='{.data.ConnectionStrings__redis}' | base64 -d)
+MESSAGING_CONNECTION=$(kubectl get secret catalog-api-secrets -o jsonpath='{.data.ConnectionStrings__messaging}' | base64 -d)
+JWT_SECRET=$(kubectl get secret gateway-secrets -o jsonpath='{.data.Jwt__SecretKey}' | base64 -d)
+export CATALOG_DB REDIS_CONNECTION MESSAGING_CONNECTION JWT_SECRET
+```
+
+Створення Secrets ідемпотентне, бо `gateway-secrets` уже існує з aspirate:
 
 ```bash
 kubectl create secret generic catalog-secrets \
   --from-literal=ConnectionStrings__CatalogDb="$CATALOG_DB" \
   --from-literal=ConnectionStrings__redis="$REDIS_CONNECTION" \
   --from-literal=ConnectionStrings__messaging="$MESSAGING_CONNECTION" \
-  --from-literal=Jwt__SecretKey="$JWT_SECRET"
+  --from-literal=Jwt__SecretKey="$JWT_SECRET" \
+  --dry-run=client -o yaml | kubectl apply -f -
 
 kubectl create secret generic gateway-secrets \
-  --from-literal=Jwt__SecretKey="$JWT_SECRET"
+  --from-literal=Jwt__SecretKey="$JWT_SECRET" \
+  --dry-run=client -o yaml | kubectl apply -f -
 ```
 
 Заміна gateway і catalog на власні маніфести:
@@ -242,6 +262,27 @@ statefulset.apps/messaging   1/1     14m
 statefulset.apps/mongo       1/1     14m
 statefulset.apps/redis       1/1     14m
 statefulset.apps/sql         1/1     14m
+```
+
+Фінальний стан подів після ручного розгортання:
+
+```text
+NAME                               READY   STATUS    RESTARTS   AGE
+aggregator-568c54645d-5wfct        1/1     Running   0          9m19s
+auth-api-77d64d8cbd-q7nmm          1/1     Running   0          9m19s
+catalog-api-5bc65dcd5-qjc94        1/1     Running   0          39s
+catalog-api-5bc65dcd5-vx8vw        1/1     Running   0          41s
+enrollments-api-674579b44f-hp7vn   1/1     Running   0          9m19s
+gateway-74df56bddb-8j9m4           1/1     Running   0          41s
+gateway-74df56bddb-xk82n           1/1     Running   0          40s
+identityserver-77c7f5c786-swfk5    1/1     Running   0          9m19s
+keycloak-0                         1/1     Running   0          18m
+messaging-0                        1/1     Running   0          22m
+mongo-0                            1/1     Running   0          19m
+payments-api-79c747897-f7wmw       1/1     Running   0          9m19s
+redis-0                            1/1     Running   0          22m
+reviews-api-558d5bf797-jhmqf       1/1     Running   0          9m19s
+sql-0                              1/1     Running   0          4m28s
 ```
 
 Параметри Deployment:

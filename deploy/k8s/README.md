@@ -35,11 +35,16 @@ kubectl create secret generic catalog-secrets \
   --from-literal=ConnectionStrings__CatalogDb="$CATALOG_DB" \
   --from-literal=ConnectionStrings__redis="$REDIS_CONNECTION" \
   --from-literal=ConnectionStrings__messaging="$MESSAGING_CONNECTION" \
-  --from-literal=Jwt__SecretKey="$JWT_SECRET"
+  --from-literal=Jwt__SecretKey="$JWT_SECRET" \
+  --dry-run=client -o yaml | kubectl apply -f -
 
 kubectl create secret generic gateway-secrets \
-  --from-literal=Jwt__SecretKey="$JWT_SECRET"
+  --from-literal=Jwt__SecretKey="$JWT_SECRET" \
+  --dry-run=client -o yaml | kubectl apply -f -
 ```
+
+Якщо `gateway-secrets` уже створений для aspirate, `kubectl apply` оновлює його
+замість помилки `AlreadyExists`.
 
 Значення `CATALOG_DB`, `REDIS_CONNECTION`, `MESSAGING_CONNECTION` і `JWT_SECRET`
 мають збігатися з тими, що використовує решта платформи. Їх можна взяти з
@@ -82,6 +87,23 @@ sed '1s/^\xEF\xBB\xBF//' db/p2/ef-initial.sql | \
 
 kubectl exec -i sql-0 -- /opt/mssql-tools18/bin/sqlcmd \
   -S localhost -U sa -P "$SA_PASSWORD" -C -d CatalogDb < db/p2/seed.sql
+```
+
+Для повної платформи створюється й `EnrollmentsDb`:
+
+```bash
+kubectl exec -i sql-0 -- /opt/mssql-tools18/bin/sqlcmd \
+  -S localhost -U sa -P "$SA_PASSWORD" -C \
+  -Q "IF DB_ID('EnrollmentsDb') IS NULL CREATE DATABASE EnrollmentsDb"
+
+kubectl exec -i sql-0 -- /opt/mssql-tools18/bin/sqlcmd \
+  -S localhost -U sa -P "$SA_PASSWORD" -C -d EnrollmentsDb < db/p1/schema.sql
+
+kubectl exec -i sql-0 -- /opt/mssql-tools18/bin/sqlcmd \
+  -S localhost -U sa -P "$SA_PASSWORD" -C -d EnrollmentsDb < db/p1/procedures.sql
+
+kubectl exec -i sql-0 -- /opt/mssql-tools18/bin/sqlcmd \
+  -S localhost -U sa -P "$SA_PASSWORD" -C -d EnrollmentsDb < db/p1/seed.sql
 ```
 
 ## Перевірка
