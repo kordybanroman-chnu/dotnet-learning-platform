@@ -36,10 +36,11 @@
 │   └── p3/
 ├── Platform.slnx
 ├── Platform.AppHost/                 оркестрація Aspire: SQL Server, MongoDB, Redis, RabbitMQ, Keycloak, сервіси
+│   └── aspirate-output/              Kubernetes-маніфести, згенеровані aspirate
 ├── Platform.ServiceDefaults/         Serilog, OpenTelemetry, CorrelationId, gRPC-інтерсептор, health checks
 ├── Platform.EventBus/                RabbitMQ: топологія, integration events, publisher, consumer
 ├── Platform.EventBus.Tests/          тести серіалізації подій
-├── Platform.ApiGateway/              YARP-шлюз на порту 5000
+├── Platform.ApiGateway/              YARP-шлюз на порту 5000, Dockerfile
 ├── Platform.Aggregator/              gRPC-клієнти, агрегація картки запису, кеш відповідей
 ├── Platform.Authorization/           спільні JWT-схеми, permission handler, RequirePermission
 ├── Platform.IdentityServer/          Duende IdentityServer: клієнти, scopes, Quickstart UI, EF-сховища
@@ -52,7 +53,7 @@
 │   │   ├── Enrollments.Dal/
 │   │   └── Enrollments.Domain/
 │   ├── Catalog/
-│   │   ├── Catalog.Api/          контролери, Protos/, Grpc/, Metrics/, HealthChecks/, Program.cs
+│   │   ├── Catalog.Api/          контролери, Protos/, Grpc/, Metrics/, HealthChecks/, Program.cs, Dockerfile
 │   │   ├── Catalog.Bll/          сервіси, DTO, Caching/ (L1 + L2), публікація подій
 │   │   ├── Catalog.Dal/
 │   │   │   ├── Configurations/
@@ -66,7 +67,13 @@
 │       ├── Reviews.Infrastructure/ Mongo-контекст, BSON-мапінг, репозиторії, сідинг
 │       └── Reviews.WebApi/     контролери, Protos/, Grpc/, Metrics/, HealthChecks/, IntegrationEvents/, Program.cs, ProblemDetails
 ├── infra/keycloak/                   Pulumi: realm, clients, roles, resource servers, permissions
-└── deploy/k8s/
+└── deploy/k8s/                       ручні маніфести gateway і catalog-api
+    ├── catalog-api-deployment.yaml
+    ├── catalog-api-service.yaml
+    ├── gateway-deployment.yaml
+    ├── gateway-service.yaml
+    ├── configmap.yaml
+    └── README.md
 ```
 
 Суфікси проєктів (`.Api`, `.Bll`, `.Dal`, `.Domain`, `.Application`, `.Infrastructure`) і папки (`Services/`, `db/`, `deploy/k8s/`, `Platform.*`) - стабільні, не перейменовуються при додаванні сервісів.
@@ -520,6 +527,67 @@ bash docs/lab-09/scripts/matrix.sh
 | guest | немає | read | немає |
 
 Кожен endpoint перевіряє permission локально через `[RequirePermission("...")]` і `PermissionAuthorizationHandler`; Gateway не звертається до Keycloak на кожен запит. Детальна карта: `docs/lab-09/criteria.md`, ручні сценарії: `docs/lab-09/manual-checks.md`, фактичні коди: `docs/lab-09/matrix.md`.
+
+## Розгортання в Kubernetes (Лаб. 10)
+
+Платформа розгортається двома способами: маніфестами, згенерованими Aspirate з `Platform.AppHost`, і власними маніфестами `gateway` та `catalog-api` у `deploy/k8s/`.
+
+У середовищі немає Docker Desktop, тому кластер створюється через kind на rootless Podman. Образи мають тег `v1` і завантажуються в кластер командою `kind load docker-image`, зовнішній реєстр не потрібен. Репозиторій на .NET 9, тому Dockerfile використовують `sdk:9.0` і `aspnet:9.0`.
+
+### Aspirate
+
+```bash
+cd Platform.AppHost
+aspirate init --non-interactive --disable-secrets --container-builder podman \
+  --container-image-tag v1 --container-registry localhost:5001
+aspirate generate --non-interactive --disable-secrets --skip-build --include-dashboard \
+  --container-builder podman --container-image-tag v1 \
+  --container-registry localhost:5001 --image-pull-policy IfNotPresent \
+  --parameter sql-password=<value> \
+  --parameter jwt-secret=<value> \
+  --parameter mongo-user=<value> \
+  --parameter mongo-password=<value> \
+  --parameter keycloak-admin=<value> \
+  --parameter keycloak-admin-password=<value>
+```
+
+Маніфести лежать у `Platform.AppHost/aspirate-output/`. Значення секретів у репозиторій не потрапляють: вони винесені в Secrets, перелік яких є в `Platform.AppHost/aspirate-output/README.md`. `mongo-init` згенерований як Job, бо ініціалізація replica set одноразова. Прапорець `--include-dashboard` потрібен для non-interactive режиму; згенерований `dashboard.yaml` видалений, щоб не витрачати 512 Mi пам'яті.
+
+### Ручні маніфести
+
+```bash
+podman build -t catalog-api:v1 -f Services/Catalog/Catalog.Api/Dockerfile .
+podman build -t gateway:v1 -f Platform.ApiGateway/Dockerfile .
+podman tag catalog-api:v1 localhost/catalog-api:v1
+podman tag gateway:v1 localhost/gateway:v1
+kind load docker-image localhost/catalog-api:v1 --name lab10
+kind load docker-image localhost/gateway:v1 --name lab10
+```
+
+Secrets для ручних маніфестів створюються командами `kubectl create secret`; значення не зберігаються в YAML. Далі:
+
+```bash
+kubectl apply -f deploy/k8s/configmap.yaml
+kubectl apply -f deploy/k8s/catalog-api-deployment.yaml
+kubectl apply -f deploy/k8s/catalog-api-service.yaml
+kubectl apply -f deploy/k8s/gateway-deployment.yaml
+kubectl apply -f deploy/k8s/gateway-service.yaml
+kubectl port-forward service/gateway 8080:80
+```
+
+Після Лаб. 09 запит курсу вимагає токен. Без токена `/api/courses` повертає 401. Для 200 потрібен access token з `auth-api`:
+
+```bash
+TOKEN=$(curl -s -X POST http://localhost:8080/auth/login \
+  -H 'Content-Type: application/json' \
+  -d '{"userName":"admin","password":"Admin@12345"}' | jq -r .accessToken)
+
+curl -i http://localhost:8080/api/courses -H "Authorization: Bearer $TOKEN"
+```
+
+У методичці запит називається `/api/products`; у цьому домені це `/api/courses`.
+
+Деталі: `docs/lab-10/criteria.md`, покроковий прогін: `docs/lab-10/manual-checks.md`, команди ручного розгортання: `deploy/k8s/README.md`.
 
 ## Розвиток (наступні лаби)
 
