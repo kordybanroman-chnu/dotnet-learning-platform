@@ -168,6 +168,8 @@ Keycloak додає `authorization.permissions` у RPT, який видаєть�
 
 Перевірка: `pulumi stack output --show-secrets` повертає `RealmUrl`, `AdminConsoleUrl`, `PostmanClientId`, `SwaggerClientId`, `AggregatorClientId`, secrets; в Admin Console є 4 users і 4 realm roles.
 
+Keycloak не має вбудованого Protocol Mapper для `authorization.permissions`. Цей claim формує Authorization Services у RPT, а не protocol mapper. Hardcoded-claim mapper тут був би неправильним: він записав би статичне значення замість реальних permissions. Доказ: `docs/lab-09/jwt-keycloak-manager.txt` містить `authorization.permissions` з `enrollments:read`, `enrollments:update`, `enrollments:approve`.
+
 ### 13. Permission-based авторизація [RequirePermission] на кожному ендпоінті
 
 Де:
