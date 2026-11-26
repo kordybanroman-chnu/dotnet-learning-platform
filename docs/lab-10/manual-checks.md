@@ -130,6 +130,8 @@ kubectl get pods
 
 Усі поди платформи після старту:
 
+Job `mongo-init` може бути `Completed` до видалення за TTL 120 с; це одноразова ініціалізація replica set, а не постійний сервіс.
+
 ```text
 NAME                               READY   STATUS    RESTARTS   AGE
 aggregator-568c54645d-5wfct        1/1     Running   0          9m19s

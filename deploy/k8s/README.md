@@ -112,7 +112,8 @@ curl -i http://localhost:8080/api/courses -H "Authorization: Bearer $TOKEN"
 Перевірка DNS усередині кластера:
 
 ```bash
-kubectl run dns-test --rm -it --image=busybox -- nslookup catalog-api
+kubectl run dns-test --rm -i --restart=Never --image=busybox:1.37 -- \
+  wget -qO- http://catalog-api.default.svc.cluster.local/health/ready
 ```
 
 Перевірка ConfigMap і Secret:

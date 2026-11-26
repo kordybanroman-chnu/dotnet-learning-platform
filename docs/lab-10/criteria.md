@@ -15,7 +15,7 @@ kubectl get nodes
 kubectl get pods,services
 ```
 
-Очікування: збірка без помилок, тести проходять, вузол `Ready`, усі поди платформи `Running`.
+Очікування: збірка без помилок, тести проходять, вузол `Ready`, усі робочі навантаження платформи `Running`. Job `mongo-init` може показувати `Completed` до видалення за TTL; це нормально.
 
 ## 1. Aspir8 (aspirate) (1.2 б.)
 
@@ -25,7 +25,8 @@ kubectl get pods,services
 - `Platform.AppHost/aspirate-output/`: маніфести для `sql`, `mongo`, `mongo-init`, `redis`, `messaging`, `keycloak`, `auth-api`, `identityserver`, `enrollments-api`, `catalog-api`, `reviews-api`, `payments-api`, `aggregator`, `gateway`.
 - `Platform.AppHost/aspirate-output/*/deployment.yaml` або `statefulset.yaml`: робочі навантаження.
 - `Platform.AppHost/aspirate-output/*/service.yaml`: ClusterIP-сервіси.
-- `Platform.AppHost/aspirate-output/*/kustomization.yaml`: `configMapGenerator` з відкритими налаштуваннями і `secretRef` на Secrets.
+- `Platform.AppHost/aspirate-output/*/kustomization.yaml`: `configMapGenerator` з відкритими налаштуваннями.
+- `Platform.AppHost/aspirate-output/*/deployment.yaml` і `statefulset.yaml`: `secretRef` на Secrets.
 - `Platform.AppHost/aspirate-output/mongo-init/job.yaml`: одноразова ініціалізація replica set `rs0`.
 - `Platform.AppHost/aspirate-output/README.md`: список потрібних Secrets, образів і правок для Kubernetes.
 
