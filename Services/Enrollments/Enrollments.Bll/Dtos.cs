@@ -15,6 +15,15 @@ public class CreateEnrollmentItemDto
     public int Units { get; set; } = 1;
 }
 
+public sealed class UpdateEnrollmentDto
+{
+    [MaxLength(1000)]
+    public string? Note { get; set; }
+
+    [MaxLength(200)]
+    public string? PreferredSchedule { get; set; }
+}
+
 public class CreateEnrollmentDto
 {
     [Range(1, long.MaxValue)]

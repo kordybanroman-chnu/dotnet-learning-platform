@@ -1,21 +1,27 @@
 using Enrollments.Bll;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Platform.Authorization;
 
 namespace Enrollments.Api.Controllers;
 
 [ApiController]
 [Route("api/students")]
+[Authorize]
 public sealed class StudentsController(IStudentService students) : ControllerBase
 {
     [HttpGet]
+    [RequirePermission(PlatformPermissions.EnrollmentsRead)]
     public async Task<ActionResult<IReadOnlyList<StudentDto>>> GetAll(CancellationToken ct)
         => Ok(await students.GetAllAsync(ct));
 
     [HttpGet("{id:long}")]
+    [RequirePermission(PlatformPermissions.EnrollmentsRead)]
     public async Task<ActionResult<StudentDto>> GetById(long id, CancellationToken ct)
         => Ok(await students.GetByIdAsync(id, ct));
 
     [HttpPost]
+    [RequirePermission(PlatformPermissions.EnrollmentsCreate)]
     public async Task<ActionResult<StudentDto>> Create(CreateStudentDto input, CancellationToken ct)
     {
         var created = await students.CreateAsync(input, ct);
@@ -23,6 +29,7 @@ public sealed class StudentsController(IStudentService students) : ControllerBas
     }
 
     [HttpDelete("{id:long}")]
+    [RequirePermission(PlatformPermissions.EnrollmentsDelete)]
     public async Task<IActionResult> Delete(long id, CancellationToken ct)
     {
         await students.DeleteAsync(id, ct);

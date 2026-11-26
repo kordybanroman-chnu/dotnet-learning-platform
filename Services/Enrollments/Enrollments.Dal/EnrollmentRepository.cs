@@ -12,6 +12,7 @@ public interface IEnrollmentRepository : IGenericRepository<Enrollment>
     Task AddItemAsync(long enrollmentId, long courseId, int units, CancellationToken ct = default);
     Task ConfirmAsync(long enrollmentId, CancellationToken ct = default);
     Task CancelAsync(long enrollmentId, CancellationToken ct = default);
+    Task UpdateDetailsAsync(long enrollmentId, string? note, string? preferredSchedule, CancellationToken ct = default);
     Task<int> CountByStatusAsync(string status, CancellationToken ct = default);
 }
 
@@ -120,6 +121,20 @@ public sealed class EnrollmentRepository(SqlConnection connection, Func<SqlTrans
         {
             throw Map(ex);
         }
+    }
+
+    public async Task UpdateDetailsAsync(
+        long enrollmentId,
+        string? note,
+        string? preferredSchedule,
+        CancellationToken ct = default)
+    {
+        await EnsureOpenAsync(ct);
+        await Connection.ExecuteAsync(new CommandDefinition(
+            "UPDATE dbo.EnrollmentDetails SET Note = @Note, PreferredSchedule = @PreferredSchedule WHERE EnrollmentId = @EnrollmentId",
+            new { EnrollmentId = enrollmentId, Note = note, PreferredSchedule = preferredSchedule },
+            Transaction,
+            cancellationToken: ct));
     }
 
     public async Task<int> CountByStatusAsync(string status, CancellationToken ct = default)

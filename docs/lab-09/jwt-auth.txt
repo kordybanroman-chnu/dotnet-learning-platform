@@ -1,0 +1,19 @@
+Auth Service access token (admin)
+
+{
+  "header": {
+    "alg": "HS256",
+    "typ": "JWT"
+  },
+  "payload": {
+    "sub": "d7577d6c-26fa-461a-bbe4-6d1ca04925f6",
+    "unique_name": "admin",
+    "jti": "5d89704d-51a0-476d-8eac-15ee6923947b",
+    "email": "admin@platform.local",
+    "role": "Admin",
+    "nbf": 1795687816,
+    "exp": 1795688716,
+    "iss": "platform-auth",
+    "aud": "platform-api"
+  }
+}

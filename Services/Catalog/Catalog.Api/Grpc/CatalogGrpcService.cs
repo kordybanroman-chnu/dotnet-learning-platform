@@ -3,9 +3,11 @@ using Catalog.Domain;
 using Catalog.Grpc;
 using Google.Protobuf.WellKnownTypes;
 using Grpc.Core;
+using Microsoft.AspNetCore.Authorization;
 
 namespace Catalog.Api.Grpc;
 
+[Authorize]
 public sealed class CatalogGrpcService(ICourseService courses) : CatalogService.CatalogServiceBase
 {
     public override async Task<CourseReply> GetCourse(

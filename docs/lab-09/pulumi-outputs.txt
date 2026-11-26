@@ -1,0 +1,9 @@
+Current stack outputs (7):
+    OUTPUT                  VALUE
+    AdminConsoleUrl         http://localhost:8080/admin/DevRealmDrivers/console
+    AggregatorClientId      aggregator
+    AggregatorClientSecret  aggregator_secret
+    PostmanClientId         postman
+    PostmanClientSecret     postman_secret
+    RealmUrl                http://localhost:8080/realms/DevRealmDrivers
+    SwaggerClientId         swagger

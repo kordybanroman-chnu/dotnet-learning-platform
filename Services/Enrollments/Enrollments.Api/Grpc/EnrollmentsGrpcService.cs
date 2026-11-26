@@ -3,9 +3,11 @@ using Enrollments.Domain;
 using Enrollments.Grpc;
 using Google.Protobuf.WellKnownTypes;
 using Grpc.Core;
+using Microsoft.AspNetCore.Authorization;
 
 namespace Enrollments.Api.Grpc;
 
+[Authorize]
 public sealed class EnrollmentsGrpcService(IEnrollmentService enrollments)
     : EnrollmentsService.EnrollmentsServiceBase
 {

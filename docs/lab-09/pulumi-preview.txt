@@ -1,0 +1,21 @@
+Previewing update (dev):
+    pulumi:pulumi:Stack platform-keycloak-dev  running 'dotnet build -nologo'
+    pulumi:pulumi:Stack platform-keycloak-dev    Determining projects to restore...
+@ previewing update....
+    pulumi:pulumi:Stack platform-keycloak-dev    All projects are up-to-date for restore.
+    pulumi:pulumi:Stack platform-keycloak-dev    Keycloak -> /home/r/CHNU/Технології .NET у сучасній вебінженерії/infra/keycloak/bin/Debug/net9.0/Keycloak.dll
+    pulumi:pulumi:Stack platform-keycloak-dev  
+    pulumi:pulumi:Stack platform-keycloak-dev  Build succeeded.
+    pulumi:pulumi:Stack platform-keycloak-dev      0 Warning(s)
+    pulumi:pulumi:Stack platform-keycloak-dev  
+    pulumi:pulumi:Stack platform-keycloak-dev  Time Elapsed 00:00:01.23
+    pulumi:pulumi:Stack platform-keycloak-dev  'dotnet build -nologo' completed successfully
+@ previewing update....
+
+@ previewing update....
+    pulumi:pulumi:Stack platform-keycloak-dev running 'dotnet build -nologo' completed successfully
+@ previewing update....
+    pulumi:pulumi:Stack platform-keycloak-dev  
+Resources:
+    59 unchanged
+

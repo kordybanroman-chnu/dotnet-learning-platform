@@ -1,0 +1,28 @@
+IdentityServer Client Credentials token (aggregator_service)
+
+{
+  "header": {
+    "alg": "RS256",
+    "kid": "F3D3B2106E2DE8A9E88640E1E00FF95F",
+    "typ": "at+jwt"
+  },
+  "payload": {
+    "iss": "http://localhost:5005",
+    "nbf": 1795687586,
+    "iat": 1795687586,
+    "exp": 1795691186,
+    "aud": [
+      "catalog-api",
+      "enrollments-api",
+      "reviews-api",
+      "http://localhost:5005/resources"
+    ],
+    "scope": [
+      "catalog:read",
+      "enrollments:read",
+      "reviews:read"
+    ],
+    "client_id": "aggregator_service",
+    "jti": "A5EE9CFA82EBE87D935F5B106E904938"
+  }
+}

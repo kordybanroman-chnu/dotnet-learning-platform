@@ -5,6 +5,7 @@ using Enrollments.Api.IntegrationEvents;
 using Enrollments.Api.Metrics;
 using Enrollments.Bll;
 using Enrollments.Dal;
+using Platform.Authorization;
 using Platform.EventBus;
 using Platform.ServiceDefaults;
 
@@ -12,6 +13,20 @@ var builder = WebApplication.CreateBuilder(args);
 
 builder.AddServiceDefaults();
 builder.AddEventBus();
+builder.AddPlatformAuthentication("enrollments-api");
+builder.Services.AddAuthorization(options =>
+{
+    options.AddPolicy(PlatformPermissions.EnrollmentsRead, policy =>
+        policy.Requirements.Add(new PermissionRequirement(PlatformPermissions.EnrollmentsRead)));
+    options.AddPolicy(PlatformPermissions.EnrollmentsCreate, policy =>
+        policy.Requirements.Add(new PermissionRequirement(PlatformPermissions.EnrollmentsCreate)));
+    options.AddPolicy(PlatformPermissions.EnrollmentsUpdate, policy =>
+        policy.Requirements.Add(new PermissionRequirement(PlatformPermissions.EnrollmentsUpdate)));
+    options.AddPolicy(PlatformPermissions.EnrollmentsApprove, policy =>
+        policy.Requirements.Add(new PermissionRequirement(PlatformPermissions.EnrollmentsApprove)));
+    options.AddPolicy(PlatformPermissions.EnrollmentsDelete, policy =>
+        policy.Requirements.Add(new PermissionRequirement(PlatformPermissions.EnrollmentsDelete)));
+});
 builder.Services.AddGrpc(options => options.Interceptors.Add<GrpcLoggingInterceptor>());
 
 var connectionString = builder.Configuration.GetConnectionString("EnrollmentsDb")
@@ -55,6 +70,8 @@ app.UseMiddleware<CorrelationIdMiddleware>();
 app.UseExceptionHandler();
 app.UseSwagger();
 app.UseSwaggerUI();
+app.UseAuthentication();
+app.UseAuthorization();
 app.MapControllers();
 app.MapGrpcService<EnrollmentsGrpcService>();
 app.MapGrpcHealthChecksService();

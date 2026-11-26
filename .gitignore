@@ -6,3 +6,5 @@ obj/
 TestResults/
 publish/
 .playwright-mcp/
+
+infra/keycloak/Pulumi.dev.yaml

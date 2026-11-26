@@ -35,13 +35,17 @@
 │   ├── p2/
 │   └── p3/
 ├── Platform.slnx
-├── Platform.AppHost/                 оркестрація Aspire: SQL Server, MongoDB, Redis, RabbitMQ, сервіси
+├── Platform.AppHost/                 оркестрація Aspire: SQL Server, MongoDB, Redis, RabbitMQ, Keycloak, сервіси
 ├── Platform.ServiceDefaults/         Serilog, OpenTelemetry, CorrelationId, gRPC-інтерсептор, health checks
 ├── Platform.EventBus/                RabbitMQ: топологія, integration events, publisher, consumer
 ├── Platform.EventBus.Tests/          тести серіалізації подій
 ├── Platform.ApiGateway/              YARP-шлюз на порту 5000
 ├── Platform.Aggregator/              gRPC-клієнти, агрегація картки запису, кеш відповідей
+├── Platform.Authorization/           спільні JWT-схеми, permission handler, RequirePermission
+├── Platform.IdentityServer/          Duende IdentityServer: клієнти, scopes, Quickstart UI, EF-сховища
 ├── Services/
+│   ├── Auth/
+│   │   └── Auth.Api/                 ASP.NET Identity + JWT, refresh rotation, IdentityDb, Migrations/
 │   ├── Enrollments/
 │   │   ├── Enrollments.Api/          контролери, Protos/, Grpc/, Metrics/, HealthChecks/, IntegrationEvents/, Program.cs
 │   │   ├── Enrollments.Bll/
@@ -54,11 +58,14 @@
 │   │   │   ├── Configurations/
 │   │   │   └── Migrations/
 │   │   └── Catalog.Domain/
+│   ├── Payments/
+│   │   └── Payments.Api/         демо-сервіс платежів для перевірки permission-матриці
 │   └── Reviews/                Feedback: MongoDB + Clean Architecture
 │       ├── Reviews.Domain/     сутності, Value Objects, інтерфейси
 │       ├── Reviews.Application/ команди, запити, behaviors, DTO
 │       ├── Reviews.Infrastructure/ Mongo-контекст, BSON-мапінг, репозиторії, сідинг
 │       └── Reviews.WebApi/     контролери, Protos/, Grpc/, Metrics/, HealthChecks/, IntegrationEvents/, Program.cs, ProblemDetails
+├── infra/keycloak/                   Pulumi: realm, clients, roles, resource servers, permissions
 └── deploy/k8s/
 ```
 
@@ -154,6 +161,8 @@ curl -i 'http://localhost:5000/api/enrollments/1'
 curl -i 'http://localhost:5000/api/reviews?courseId=101'
 curl -i 'http://localhost:5000/api/aggregator/enrollments/1/full'
 ```
+
+З Лаб. 09 запити до `/api/**` без `Authorization: Bearer` повертають 401. Приклади Лаб. 05-08 нижче наведені без токена; для повторного прогону додайте токен з `docs/lab-09/manual-checks.md`.
 
 Залежності: `Api → Bll → Dal`, `Domain` - спільний; у Reviews напрямок `WebApi → Application → Domain`, `Infrastructure → Application/Domain`. Усі сервіси, Gateway і Aggregator посилаються лише на `Platform.ServiceDefaults`; `AppHost` посилається на них. Рядки підключення передає Aspire через `ConnectionStrings__EnrollmentsDb`, `ConnectionStrings__CatalogDb`, `ConnectionStrings__ReviewsMongo`; резервні значення для запуску без AppHost лежать в `appsettings.json`. Catalog застосовує міграції під час старту (прапорець `Catalog:MigrateAndSeed`), у Production це вимкнено.
 
@@ -452,6 +461,65 @@ dotnet run --project Services/Reviews/Reviews.WebApi
 Для існуючої бази `EnrollmentsDb` таблицю `ProcessedEvents` і колонку `dbo.Courses.SourceUpdatedAt` створює `db/p1/schema.sql`; на вже розгорнутій базі виконайте відповідні `CREATE TABLE` і `ALTER TABLE` з цього файлу вручну. `AppHost` запускає Mongo як replica set `rs0`: контейнер створює keyfile, а `mongo-init` викликає `rs.initiate` з адресою `localhost:27017`. Локальний запуск Reviews без AppHost працює з standalone Mongo: транзакція вимикається, ідемпотентність лишається через `$set`. Для зміни аргументів уже створеної черги видаліть її в Management UI перед перезапуском: RabbitMQ не дозволяє змінити `x-dead-letter-exchange` на льоту.
 
 Карта критеріїв з точними файлами, символами й командами перевірки: `docs/lab-08/criteria.md`. Додаткові ручні сценарії та знімки: `docs/lab-08/manual-checks.md`.
+
+## Аутентифікація та авторизація (Лаб. 09)
+
+Платформа має три Identity Provider-и. Auth Service обслуговує власних користувачів на ASP.NET Identity і видає JWT з refresh rotation. Duende IdentityServer обслуговує OAuth 2.0 Authorization Code і Client Credentials. Keycloak описаний у Pulumi і видає RPT з `authorization.permissions` для role-based permission-матриці.
+
+| Провайдер | Адреса | Призначення |
+| --- | --- | --- |
+| Auth Service через Gateway | `http://localhost:5000/auth`, `/users` | реєстрація, login, refresh, ролі User/Admin |
+| IdentityServer | `http://localhost:5005` | Postman Authorization Code, Swagger PKCE, Aggregator Client Credentials |
+| Keycloak | `http://localhost:8080` | realm `DevRealmDrivers`, resource servers, roles, permissions |
+
+У методичці Orders відповідає Enrollments, Products відповідає Catalog. Payments створений для матриці платежів.
+
+### Запуск
+
+```bash
+dotnet user-secrets set "Parameters:jwt-secret" "platform-development-jwt-secret-key-0123456789abcdef" --project Platform.AppHost
+dotnet user-secrets set "Parameters:keycloak-admin" "admin" --project Platform.AppHost
+dotnet user-secrets set "Parameters:keycloak-admin-password" "admin123" --project Platform.AppHost
+ASPIRE_CONTAINER_RUNTIME=podman dotnet run --project Platform.AppHost
+```
+
+Keycloak піднімається разом з AppHost. Pulumi запускається окремо, коли контейнер уже відповідає:
+
+```bash
+cd infra/keycloak
+export PATH="$HOME/.pulumi/bin:$PATH"
+export PULUMI_CONFIG_PASSPHRASE=lab09pass
+export KEYCLOAK_URL=http://localhost:8080
+export KEYCLOAK_ADMIN=admin
+export KEYCLOAK_ADMIN_PASSWORD=admin123
+pulumi login --local
+pulumi stack init dev
+pulumi preview
+pulumi up
+pulumi stack output --show-secrets
+```
+
+Для очищення realm після демонстрації: `pulumi destroy`.
+
+Після `pulumi up` тестові користувачі мають тимчасові паролі. Для матриці їх переводять у постійні:
+
+```bash
+bash docs/lab-09/scripts/reset-demo-passwords.sh
+bash docs/lab-09/scripts/matrix.sh
+```
+
+Пароль усіх демо-користувачів після скидання: `Passw0rd!`. Обліковий запис IdentityServer: `admin` / `Admin@12345`. Адміністратор Auth Service: `admin` / `Admin@12345`.
+
+### Матриця ролей
+
+| Роль | Enrollments | Catalog | Payments |
+| --- | --- | --- | --- |
+| admin | усі дії | усі дії | усі дії |
+| manager | read, update, approve | read, update, publish | немає |
+| user | read, create | read | немає |
+| guest | немає | read | немає |
+
+Кожен endpoint перевіряє permission локально через `[RequirePermission("...")]` і `PermissionAuthorizationHandler`; Gateway не звертається до Keycloak на кожен запит. Детальна карта: `docs/lab-09/criteria.md`, ручні сценарії: `docs/lab-09/manual-checks.md`, фактичні коди: `docs/lab-09/matrix.md`.
 
 ## Розвиток (наступні лаби)
 

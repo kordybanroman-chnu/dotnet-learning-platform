@@ -13,6 +13,7 @@ public interface IEnrollmentService
     Task<EnrollmentDto> GetByIdAsync(long id, CancellationToken ct = default);
     Task<IReadOnlyList<EnrollmentDto>> GetByStudentAsync(long studentId, CancellationToken ct = default);
     Task ConfirmAsync(long id, CancellationToken ct = default);
+    Task UpdateAsync(long id, UpdateEnrollmentDto input, CancellationToken ct = default);
     Task CancelAsync(long id, CancellationToken ct = default);
 }
 
@@ -91,6 +92,15 @@ public sealed class EnrollmentService(IUnitOfWork uow, IMapper mapper, ILogger<E
             await uow.RollbackAsync(ct);
             throw;
         }
+    }
+
+    public async Task UpdateAsync(long id, UpdateEnrollmentDto input, CancellationToken ct = default)
+    {
+        _ = await uow.Enrollments.GetWithItemsAsync(id, ct)
+            ?? throw new NotFoundException($"Enrollment {id} not found");
+
+        await uow.Enrollments.UpdateDetailsAsync(id, input.Note, input.PreferredSchedule, ct);
+        logger.LogInformation("Updated enrollment {EnrollmentId}", id);
     }
 
     public async Task CancelAsync(long id, CancellationToken ct = default)

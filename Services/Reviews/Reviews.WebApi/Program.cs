@@ -2,6 +2,7 @@ using Reviews.Application;
 using Reviews.Application.Reviews.Mapping;
 using Reviews.Infrastructure;
 using Reviews.Infrastructure.Seeding;
+using Platform.Authorization;
 using Platform.EventBus;
 using Platform.ServiceDefaults;
 using Reviews.WebApi;
@@ -14,6 +15,8 @@ var builder = WebApplication.CreateBuilder(args);
 
 builder.AddServiceDefaults();
 builder.AddEventBus();
+builder.AddPlatformAuthentication("reviews-api", useKeycloak: false);
+builder.Services.AddAuthorization();
 builder.Services.AddGrpc(options => options.Interceptors.Add<GrpcLoggingInterceptor>());
 
 _ = builder.Configuration.GetConnectionString("ReviewsMongo")
@@ -68,6 +71,8 @@ app.UseMiddleware<CorrelationIdMiddleware>();
 app.UseExceptionHandler();
 app.UseSwagger();
 app.UseSwaggerUI();
+app.UseAuthentication();
+app.UseAuthorization();
 app.MapControllers();
 app.MapGrpcService<ReviewsGrpcService>();
 app.MapGrpcHealthChecksService();

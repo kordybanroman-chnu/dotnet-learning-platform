@@ -1,0 +1,46 @@
+Keycloak manager RPT for enrollments-api
+
+{
+  "header": {
+    "alg": "RS256",
+    "typ": "JWT",
+    "kid": "Q8LpDtYopEKbOWk003xBdvIabXIz5LBO7OGimmkOVo8"
+  },
+  "payload": {
+    "exp": 1795687886,
+    "iat": 1795687586,
+    "jti": "ntrtna:fde95fd0-f7cb-70dc-5fbf-b9bc3775e5c9",
+    "iss": "http://localhost:8080/realms/DevRealmDrivers",
+    "aud": "enrollments-api",
+    "sub": "c2298602-1993-461d-b02d-5a9960cfa1d6",
+    "typ": "Bearer",
+    "azp": "postman",
+    "sid": "ed4f842b-2db2-4409-8e5a-92f3dc159d9f",
+    "acr": "1",
+    "realm_access": {
+      "roles": [
+        "manager"
+      ]
+    },
+    "authorization": {
+      "permissions": [
+        {
+          "scopes": [
+            "enrollments:read",
+            "enrollments:approve",
+            "enrollments:update"
+          ],
+          "rsid": "6b200ac1-e442-43bf-a8f6-5f854b507af1",
+          "rsname": "enrollments-api"
+        }
+      ]
+    },
+    "scope": "email profile",
+    "email_verified": true,
+    "name": "Bob Manager",
+    "preferred_username": "bob",
+    "given_name": "Bob",
+    "family_name": "Manager",
+    "email": "bob@example.com"
+  }
+}

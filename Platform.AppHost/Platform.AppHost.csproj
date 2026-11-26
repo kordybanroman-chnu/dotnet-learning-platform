@@ -12,6 +12,7 @@
 
   <ItemGroup>
     <PackageReference Include="Aspire.Hosting.AppHost" Version="9.5.2" />
+    <PackageReference Include="Aspire.Hosting.Keycloak" Version="9.5.2-preview.1.25522.3" />
     <PackageReference Include="Aspire.Hosting.MongoDB" Version="9.5.2" />
     <PackageReference Include="Aspire.Hosting.RabbitMQ" Version="9.5.2" />
     <PackageReference Include="Aspire.Hosting.Redis" Version="9.5.2" />
@@ -19,11 +20,14 @@
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\Services\Auth\Auth.Api\Auth.Api.csproj" IsAspireProjectResource="true" />
     <ProjectReference Include="..\Services\Enrollments\Enrollments.Api\Enrollments.Api.csproj" IsAspireProjectResource="true" />
     <ProjectReference Include="..\Services\Catalog\Catalog.Api\Catalog.Api.csproj" IsAspireProjectResource="true" />
+    <ProjectReference Include="..\Services\Payments\Payments.Api\Payments.Api.csproj" IsAspireProjectResource="true" />
     <ProjectReference Include="..\Services\Reviews\Reviews.WebApi\Reviews.WebApi.csproj" IsAspireProjectResource="true" />
     <ProjectReference Include="..\Platform.ApiGateway\Platform.ApiGateway.csproj" IsAspireProjectResource="true" />
     <ProjectReference Include="..\Platform.Aggregator\Platform.Aggregator.csproj" IsAspireProjectResource="true" />
+    <ProjectReference Include="..\Platform.IdentityServer\Platform.IdentityServer.csproj" IsAspireProjectResource="true" />
     <ProjectReference Include="..\Platform.ServiceDefaults\Platform.ServiceDefaults.csproj" IsAspireProjectResource="false" />
   </ItemGroup>
 

@@ -2,12 +2,14 @@ using FluentValidation;
 using Google.Protobuf.WellKnownTypes;
 using Grpc.Core;
 using MediatR;
+using Microsoft.AspNetCore.Authorization;
 using Reviews.Application.Common.Models;
 using Reviews.Application.Reviews.Queries.GetReviewsList;
 using Reviews.Grpc;
 
 namespace Reviews.WebApi.Grpc;
 
+[Authorize]
 public sealed class ReviewsGrpcService(ISender sender) : ReviewsService.ReviewsServiceBase
 {
     public override async Task<ReviewsReply> GetForCourses(

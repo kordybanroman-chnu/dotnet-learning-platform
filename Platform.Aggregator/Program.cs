@@ -13,6 +13,9 @@ using Reviews.Grpc;
 var builder = WebApplication.CreateBuilder(args);
 
 builder.AddServiceDefaults();
+builder.Services.AddHttpClient();
+builder.Services.AddSingleton<IdentityServerTokenProvider>();
+builder.Services.AddTransient<BearerTokenHandler>();
 builder.AddRedisDistributedCache("redis", settings => settings.DisableHealthChecks = true);
 
 var resilienceLogger = new ResilienceLogger();
@@ -21,21 +24,24 @@ var enrollmentsClient = builder.Services
     .AddGrpcClient<EnrollmentsService.EnrollmentsServiceClient>(options =>
         options.Address = new Uri("https://enrollments-api"))
     .ConfigureChannel(channel => channel.ServiceConfig = GrpcResilience.EnrollmentsChannel)
-    .ConfigurePrimaryHttpMessageHandler(DevelopmentCertificateHandler);
+    .ConfigurePrimaryHttpMessageHandler(DevelopmentCertificateHandler)
+    .AddHttpMessageHandler<BearerTokenHandler>();
 GrpcResilience.ConfigureEnrollments(enrollmentsClient, resilienceLogger);
 
 var catalogClient = builder.Services
     .AddGrpcClient<CatalogService.CatalogServiceClient>(options =>
         options.Address = new Uri("https://catalog-api"))
     .ConfigureChannel(channel => channel.ServiceConfig = GrpcResilience.CatalogChannel)
-    .ConfigurePrimaryHttpMessageHandler(DevelopmentCertificateHandler);
+    .ConfigurePrimaryHttpMessageHandler(DevelopmentCertificateHandler)
+    .AddHttpMessageHandler<BearerTokenHandler>();
 GrpcResilience.ConfigureCatalog(catalogClient, resilienceLogger);
 
 var reviewsClient = builder.Services
     .AddGrpcClient<ReviewsService.ReviewsServiceClient>(options =>
         options.Address = new Uri("https://reviews-api"))
     .ConfigureChannel(channel => channel.ServiceConfig = GrpcResilience.ReviewsChannel)
-    .ConfigurePrimaryHttpMessageHandler(DevelopmentCertificateHandler);
+    .ConfigurePrimaryHttpMessageHandler(DevelopmentCertificateHandler)
+    .AddHttpMessageHandler<BearerTokenHandler>();
 GrpcResilience.ConfigureReviews(reviewsClient, resilienceLogger);
 
 var enrollmentsHealthClient = builder.Services
