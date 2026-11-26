@@ -314,7 +314,8 @@ curl -i http://localhost:8080/api/courses
 ## 8. Відновлення пода
 
 ```bash
-kubectl delete pod catalog-api-94c47c655-d5dbc
+POD=$(kubectl get pod -l app=catalog-api -o jsonpath='{.items[0].metadata.name}')
+kubectl delete pod "$POD"
 ```
 
 Результат:
