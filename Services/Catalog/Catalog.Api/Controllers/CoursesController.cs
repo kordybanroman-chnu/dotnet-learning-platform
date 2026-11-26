@@ -15,23 +15,27 @@ namespace Catalog.Api.Controllers;
 public sealed class CoursesController(ICourseService service, CatalogMetrics metrics) : ControllerBase
 {
     [HttpGet]
+    [Authorize(Policy = "catalog:read")]
     [RequirePermission(PlatformPermissions.CatalogRead)]
     public async Task<ActionResult<PagedResult<CourseListItemDto>>> GetList(
         [FromQuery] CourseQuery query, CancellationToken ct)
         => Ok(await service.GetListAsync(query, ct));
 
     [HttpGet("{id:long}")]
+    [Authorize(Policy = "catalog:read")]
     [RequirePermission(PlatformPermissions.CatalogRead)]
     public async Task<ActionResult<CourseDto>> GetById(long id, CancellationToken ct)
         => Ok(await service.GetByIdAsync(id, ct));
 
     [HttpGet("by-instructor/{instructorId:long}")]
+    [Authorize(Policy = "catalog:read")]
     [RequirePermission(PlatformPermissions.CatalogRead)]
     public async Task<ActionResult<IReadOnlyList<CourseListItemDto>>> GetByInstructor(
         long instructorId, CancellationToken ct)
         => Ok(await service.GetByInstructorAsync(instructorId, ct));
 
     [HttpPost]
+    [Authorize(Policy = "catalog:create")]
     [RequirePermission(PlatformPermissions.CatalogCreate)]
     public async Task<ActionResult<CourseDto>> Create(
         CreateCourseDto input,
@@ -58,6 +62,7 @@ public sealed class CoursesController(ICourseService service, CatalogMetrics met
     }
 
     [HttpPut("{id:long}/title")]
+    [Authorize(Policy = "catalog:update")]
     [RequirePermission(PlatformPermissions.CatalogUpdate)]
     public async Task<IActionResult> UpdateTitle(
         long id,
@@ -79,6 +84,7 @@ public sealed class CoursesController(ICourseService service, CatalogMetrics met
     }
 
     [HttpPut("{id:long}/price")]
+    [Authorize(Policy = "catalog:update")]
     [RequirePermission(PlatformPermissions.CatalogUpdate)]
     public async Task<IActionResult> UpdatePrice(
         long id,
@@ -106,6 +112,7 @@ public sealed class CoursesController(ICourseService service, CatalogMetrics met
     }
 
     [HttpDelete("{id:long}")]
+    [Authorize(Policy = "catalog:delete")]
     [RequirePermission(PlatformPermissions.CatalogDelete)]
     public async Task<IActionResult> Delete(long id, CancellationToken ct)
     {
@@ -125,6 +132,7 @@ public sealed class CoursesController(ICourseService service, CatalogMetrics met
     }
 
     [HttpPost("{id:long}/publish")]
+    [Authorize(Policy = "catalog:publish")]
     [RequirePermission(PlatformPermissions.CatalogPublish)]
     public async Task<IActionResult> Publish(long id, CancellationToken ct)
     {

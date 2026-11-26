@@ -16,7 +16,11 @@ var builder = WebApplication.CreateBuilder(args);
 builder.AddServiceDefaults();
 builder.AddEventBus();
 builder.AddPlatformAuthentication("reviews-api", useKeycloak: false);
-builder.Services.AddAuthorization();
+builder.Services.AddAuthorization(options =>
+{
+    options.AddPolicy(PlatformPermissions.ReviewsRead, policy =>
+        policy.Requirements.Add(new PermissionRequirement(PlatformPermissions.ReviewsRead)));
+});
 builder.Services.AddGrpc(options => options.Interceptors.Add<GrpcLoggingInterceptor>());
 
 _ = builder.Configuration.GetConnectionString("ReviewsMongo")

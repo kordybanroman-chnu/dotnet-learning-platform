@@ -17,4 +17,6 @@ public static class PlatformPermissions
     public const string PaymentsRead = "payments:read";
     public const string PaymentsProcess = "payments:process";
     public const string PaymentsRefund = "payments:refund";
+
+    public const string ReviewsRead = "reviews:read";
 }

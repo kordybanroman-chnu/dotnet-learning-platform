@@ -7,7 +7,7 @@ using Microsoft.AspNetCore.Authorization;
 
 namespace Enrollments.Api.Grpc;
 
-[Authorize]
+[Authorize(Policy = "enrollments:read")]
 public sealed class EnrollmentsGrpcService(IEnrollmentService enrollments)
     : EnrollmentsService.EnrollmentsServiceBase
 {

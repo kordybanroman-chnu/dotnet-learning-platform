@@ -137,6 +137,7 @@ curl -i -b cookies.txt -X POST http://localhost:5000/auth/logout \
 - `Platform.Authorization/PlatformAuthenticationExtensions.cs`: `AddJwtBearer("IdentityServer", Authority = http://localhost:5005, Audience = <service>-api)`.
 - `Platform.Authorization/PermissionAuthorizationHandler.cs`: читає `scope` claim.
 - `Services/*/*/Program.cs`: політики `options.AddPolicy("catalog:read", ...)` тощо.
+- Контролери мають явний `[Authorize(Policy = "...")]` поруч із `[RequirePermission]`; Reviews використовує політику `reviews:read` у `Reviews.WebApi/Program.cs` і `[Authorize(Policy = "reviews:read")]`.
 - `Platform.Aggregator/Services/IdentityServerTokenProvider.cs`: discovery, client credentials, кеш токена.
 - `Platform.Aggregator/Services/BearerTokenHandler.cs`: додає `Authorization` до gRPC-викликів.
 - `Platform.Aggregator/Program.cs`: `.AddHttpMessageHandler<BearerTokenHandler>()`.

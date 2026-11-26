@@ -17,17 +17,20 @@ public sealed class EnrollmentsController(
     EnrollmentMetrics metrics) : ControllerBase
 {
     [HttpGet("{id:long}")]
+    [Authorize(Policy = "enrollments:read")]
     [RequirePermission(PlatformPermissions.EnrollmentsRead)]
     public async Task<ActionResult<EnrollmentDto>> GetById(long id, CancellationToken ct)
         => Ok(await enrollments.GetByIdAsync(id, ct));
 
     [HttpGet]
+    [Authorize(Policy = "enrollments:read")]
     [RequirePermission(PlatformPermissions.EnrollmentsRead)]
     public async Task<ActionResult<IReadOnlyList<EnrollmentDto>>> GetByStudent(
         [FromQuery] long studentId, CancellationToken ct)
         => Ok(await enrollments.GetByStudentAsync(studentId, ct));
 
     [HttpGet("mine")]
+    [Authorize(Policy = "enrollments:read")]
     [RequirePermission(PlatformPermissions.EnrollmentsRead)]
     public async Task<ActionResult<IReadOnlyList<EnrollmentDto>>> GetMine(CancellationToken ct)
     {
@@ -48,6 +51,7 @@ public sealed class EnrollmentsController(
     }
 
     [HttpPut("{id:long}")]
+    [Authorize(Policy = "enrollments:update")]
     [RequirePermission(PlatformPermissions.EnrollmentsUpdate)]
     public async Task<IActionResult> Update(long id, UpdateEnrollmentDto input, CancellationToken ct)
     {
@@ -56,6 +60,7 @@ public sealed class EnrollmentsController(
     }
 
     [HttpDelete("{id:long}")]
+    [Authorize(Policy = "enrollments:delete")]
     [RequirePermission(PlatformPermissions.EnrollmentsDelete)]
     public async Task<IActionResult> Delete(long id, CancellationToken ct)
     {
@@ -64,6 +69,7 @@ public sealed class EnrollmentsController(
     }
 
     [HttpPost]
+    [Authorize(Policy = "enrollments:create")]
     [RequirePermission(PlatformPermissions.EnrollmentsCreate)]
     public async Task<ActionResult<EnrollmentDto>> Create(CreateEnrollmentDto input, CancellationToken ct)
     {
@@ -83,6 +89,7 @@ public sealed class EnrollmentsController(
     }
 
     [HttpPost("{id:long}/confirm")]
+    [Authorize(Policy = "enrollments:approve")]
     [RequirePermission(PlatformPermissions.EnrollmentsApprove)]
     public async Task<IActionResult> Confirm(long id, CancellationToken ct)
     {
@@ -102,6 +109,7 @@ public sealed class EnrollmentsController(
     }
 
     [HttpPost("{id:long}/cancel")]
+    [Authorize(Policy = "enrollments:delete")]
     [RequirePermission(PlatformPermissions.EnrollmentsDelete)]
     public async Task<IActionResult> Cancel(long id, CancellationToken ct)
     {

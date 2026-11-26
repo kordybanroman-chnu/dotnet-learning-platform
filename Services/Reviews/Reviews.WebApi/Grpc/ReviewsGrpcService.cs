@@ -3,13 +3,15 @@ using Google.Protobuf.WellKnownTypes;
 using Grpc.Core;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
+using Platform.Authorization;
 using Reviews.Application.Common.Models;
 using Reviews.Application.Reviews.Queries.GetReviewsList;
 using Reviews.Grpc;
 
 namespace Reviews.WebApi.Grpc;
 
-[Authorize]
+[Authorize(Policy = "reviews:read")]
+[RequirePermission(PlatformPermissions.ReviewsRead)]
 public sealed class ReviewsGrpcService(ISender sender) : ReviewsService.ReviewsServiceBase
 {
     public override async Task<ReviewsReply> GetForCourses(

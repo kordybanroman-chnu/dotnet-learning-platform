@@ -2,6 +2,7 @@ using System.Diagnostics;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Platform.Authorization;
 using Reviews.Application.Common.Models;
 using Reviews.Application.Reviews.Commands.CreateReview;
 using Reviews.Application.Reviews.Commands.DeleteReview;
@@ -13,7 +14,8 @@ using Reviews.WebApi.Metrics;
 namespace Reviews.WebApi.Controllers;
 
 [Route("api/reviews")]
-[Authorize]
+[Authorize(Policy = "reviews:read")]
+[RequirePermission(PlatformPermissions.ReviewsRead)]
 public sealed class ReviewsController(ISender mediator, ReviewMetrics metrics) : ApiController(mediator)
 {
     [HttpGet]

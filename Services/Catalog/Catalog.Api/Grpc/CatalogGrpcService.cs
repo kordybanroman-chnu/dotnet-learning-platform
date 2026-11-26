@@ -7,7 +7,7 @@ using Microsoft.AspNetCore.Authorization;
 
 namespace Catalog.Api.Grpc;
 
-[Authorize]
+[Authorize(Policy = "catalog:read")]
 public sealed class CatalogGrpcService(ICourseService courses) : CatalogService.CatalogServiceBase
 {
     public override async Task<CourseReply> GetCourse(

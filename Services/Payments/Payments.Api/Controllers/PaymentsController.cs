@@ -14,11 +14,13 @@ public sealed class PaymentsController : ControllerBase
     private static readonly ConcurrentDictionary<string, PaymentDto> Payments = new();
 
     [HttpGet]
+    [Authorize(Policy = "payments:read")]
     [RequirePermission(PlatformPermissions.PaymentsRead)]
     public ActionResult<IReadOnlyList<PaymentDto>> GetAll() =>
         Ok(Payments.Values.OrderByDescending(x => x.CreatedAt).ToList());
 
     [HttpPost("process")]
+    [Authorize(Policy = "payments:process")]
     [RequirePermission(PlatformPermissions.PaymentsProcess)]
     public ActionResult<PaymentDto> Process(ProcessPaymentRequest request)
     {
@@ -36,6 +38,7 @@ public sealed class PaymentsController : ControllerBase
     }
 
     [HttpPost("refund")]
+    [Authorize(Policy = "payments:refund")]
     [RequirePermission(PlatformPermissions.PaymentsRefund)]
     public ActionResult<PaymentDto> Refund(RefundPaymentRequest request)
     {
@@ -54,6 +57,7 @@ public sealed class PaymentsController : ControllerBase
     }
 
     [HttpGet("{id}")]
+    [Authorize(Policy = "payments:read")]
     [RequirePermission(PlatformPermissions.PaymentsRead)]
     public ActionResult<PaymentDto> GetById(string id) =>
         Payments.TryGetValue(id, out var payment) ? Ok(payment) : NotFound();
