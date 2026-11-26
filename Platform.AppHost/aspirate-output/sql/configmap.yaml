@@ -1,0 +1,7 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: sql-env
+data:
+  "ACCEPT_EULA": "Y"
+  "OTEL_SERVICE_NAME": "sql"

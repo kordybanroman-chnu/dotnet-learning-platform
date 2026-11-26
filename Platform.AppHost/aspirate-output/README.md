@@ -45,12 +45,13 @@ The remaining projects are published with `dotnet publish /t:PublishContainer`.
 
 The generated files were adjusted for the local cluster:
 
-- Secret values moved from `configMapGenerator` to `secretRef`.
+- Secret values moved from ConfigMaps to `secretRef`.
 - `mongo-init` is a `Job`, not a `Deployment`, because it is a one-shot replica set initializer.
 - The Mongo StatefulSet uses a block scalar so its entrypoint script is not HTML-escaped.
 - `mongo-init` initiates `rs0` with the `mongo:27017` member address instead of `localhost`.
 - `IdentityServer__Authority` points to `http://identityserver:5005`.
 - Keycloak runs with `--http-enabled=true` and `--hostname-strict=false`.
 
-ConfigMaps are produced by kustomize `configMapGenerator` entries in each resource
-`kustomization.yaml`.
+Each resource has an explicit `configmap.yaml` rendered from the aspirate
+`configMapGenerator`. The OpenTelemetry OTLP endpoint was removed because the Aspire
+dashboard is not deployed in this cluster.

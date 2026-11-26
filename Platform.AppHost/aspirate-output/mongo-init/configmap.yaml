@@ -1,0 +1,7 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: mongo-init-env
+data:
+  "MONGO_ENDPOINT": "mongo:27017"
+  "OTEL_SERVICE_NAME": "mongo-init"

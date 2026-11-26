@@ -1,0 +1,7 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: messaging-env
+data:
+  "RABBITMQ_DEFAULT_USER": "guest"
+  "OTEL_SERVICE_NAME": "messaging"

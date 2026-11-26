@@ -1,23 +1,4 @@
 resources:
 - deployment.yaml
 - service.yaml
-
-generatorOptions:
-  disableNameSuffixHash: true
-
-configMapGenerator:
-- name: reviews-api-env
-  literals:
-    - OTEL_DOTNET_EXPERIMENTAL_OTLP_EMIT_EXCEPTION_LOG_ATTRIBUTES=true
-    - OTEL_DOTNET_EXPERIMENTAL_OTLP_EMIT_EVENT_LOG_ATTRIBUTES=true
-    - OTEL_DOTNET_EXPERIMENTAL_OTLP_RETRY=in_memory
-    - ASPNETCORE_FORWARDEDHEADERS_ENABLED=true
-    - HTTP_PORTS=8080
-    - Jwt__Issuer=platform-auth
-    - Jwt__Audience=platform-api
-    - IdentityServer__Authority=http://identityserver:5005
-    - MongoDb__ReplicaSet=rs0
-    - OTEL_EXPORTER_OTLP_ENDPOINT=http://aspire-dashboard:18889
-    - OTEL_SERVICE_NAME=reviews-api
-    - ASPNETCORE_URLS=http://+:8080
-
+- configmap.yaml
