@@ -27,8 +27,6 @@ spec:
           containerPort: 8080
         - name: https
           containerPort: 8443
-        - name: public
-          containerPort: 8000
         envFrom:
         - configMapRef:
             name: gateway-env

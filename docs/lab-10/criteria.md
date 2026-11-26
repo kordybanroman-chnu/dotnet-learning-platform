@@ -102,7 +102,7 @@ kubectl run dns-test --rm -i --restart=Never --image=busybox:1.37 -- wget -qO- h
 
 Де:
 
-- `deploy/k8s/configmap.yaml`: `gateway-config` з ключами `services__catalog-api__http__0`, `services__enrollments-api__http__0`, `services__reviews-api__http__0`, `services__payments-api__http__0`, `services__auth-api__http__0`, `services__aggregator__http__0`; `catalog-config` з Redis, Keycloak та IdentityServer.
+- `deploy/k8s/configmap.yaml`: `gateway-config` з ключами `services__catalog-api__http__0`, `services__enrollments-api__http__0`, `services__reviews-api__http__0`, `services__payments-api__http__0`, `services__auth-api__http__0`, `services__aggregator__http__0`; `catalog-config` з Keycloak та IdentityServer; рядки Redis і RabbitMQ передаються через `catalog-secrets`.
 - `deploy/k8s/README.md`: команди `kubectl create secret` для `catalog-secrets` і `gateway-secrets`, порядок застосування, перевірка.
 - `deploy/k8s/catalog-api-deployment.yaml`: `envFrom` з `configMapRef` і `secretRef`.
 - `deploy/k8s/gateway-deployment.yaml`: `envFrom` з `configMapRef` і `secretRef`.
